@@ -38,7 +38,7 @@
 import { STUDENT_FILTERS, type StudentFilterObj } from '@/models/model';
 import { computed, onMounted, ref, type Ref } from 'vue';
 
-const model = defineModel<StudentFilterObj[]>({ default: [] });
+const model = defineModel<StudentFilterObj[]>({ default: () => [] });
 const emit = defineEmits(['close']);
 const selectedFilters: Ref<StudentFilterObj[]> = ref([]);
 

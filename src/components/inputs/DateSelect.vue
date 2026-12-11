@@ -54,10 +54,10 @@ const range = ref();
 let updatingInternalModel = false;
 
 const model = defineModel<DateSelectModel>({
-    default: {
+    default: () => ({
         from: undefined,
         to: undefined
-    }
+    })
 });
 
 watch(selectedType, updateModel, { immediate: true });

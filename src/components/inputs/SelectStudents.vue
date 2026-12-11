@@ -67,7 +67,7 @@ const props = withDefaults(defineProps<VSelectStudentsProps>(), {
     allStudents: () => [] as Student[],
     mode: 'select'
 });
-const selectedStudents = defineModel<Student[]>({ default: [] });
+const selectedStudents = defineModel<Student[]>({ default: () => [] });
 const search = ref('');
 const pageSize = 5;
 const page = ref(1);

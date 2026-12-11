@@ -33,7 +33,7 @@ interface DailyLessonStudentListProps {
 }
 
 const props = defineProps<DailyLessonStudentListProps>()
-const scheduledLessons = defineModel<ScheduledLesson[]>({ default: [] });
+const scheduledLessons = defineModel<ScheduledLesson[]>({ default: () => [] });
 
 
 function updateScheduledLessonsTime() {
