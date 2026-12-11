@@ -28,10 +28,24 @@ export class StudentService {
     }
 
     public async getStudentsOfSchoolWithIds(schoolId: ID, studentIds: string[]): Promise<Student[]> {
-        if (studentIds.length == 0) return [];
-        const _query1 = where(nameof<Student>('schoolId'), '==', schoolId);
-        const _query2 = where(documentId(), 'in', studentIds);
-        return StudentRepository.instance.getAll(_query1, _query2);
+        const ids = [...new Set(studentIds.filter(Boolean))];
+        if (ids.length === 0) return [];
+
+        // Firestore accepts at most 30 values in an `in` filter. A month of
+        // calendar events can include more students than that across lessons.
+        const requests: Promise<Student[]>[] = [];
+        for (let index = 0; index < ids.length; index += 30) {
+            requests.push(StudentRepository.instance.getAll(
+                where(nameof<Student>('schoolId'), '==', schoolId),
+                where(documentId(), 'in', ids.slice(index, index + 30))
+            ));
+        }
+        const students = (await Promise.all(requests)).flat();
+        const byId = new Map(students.map(student => [student.id, student]));
+        return ids.flatMap(id => {
+            const student = byId.get(id);
+            return student ? [student] : [];
+        });
     }
 
     public async setArchived(studentId: ID, archived: boolean, date: IyyyyMMdd = yyyyMMdd.today().toIyyyyMMdd()): Promise<void> {

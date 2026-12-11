@@ -61,7 +61,7 @@ const props = withDefaults(defineProps<CalendarProps>(), {
 })
 const theme = useTheme();
 const emit = defineEmits(['edit']);
-const model = defineModel<(CalendarEventExt | StudentLesson)[]>({ default: [] });
+const model = defineModel<(CalendarEventExt | StudentLesson)[]>({ default: () => [] });
 const _events = ref<CalendarEventExt[]>([]);
 
 const editTimeModal = ref(false);

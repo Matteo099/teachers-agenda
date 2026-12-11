@@ -34,6 +34,7 @@
                 </div>
             </div>
             <v-progress-linear :active="loading" color="primary" indeterminate />
+            <v-alert v-if="calendarError" type="error" variant="tonal" class="ma-3">{{ calendarError }}</v-alert>
             <AppCalendar :calendar-app="calendarApp" hide-header />
             <v-dialog v-model="eventDetailsOpen" max-width="440">
                 <v-card v-if="selectedEvent" class="lesson-event-modal" variant="flat">
@@ -97,6 +98,7 @@ const theme = useTheme()
 const schools: Ref<School[]> = ref([]);
 const lessons: CalendarEventExt[] = [];
 const loading = ref(false);
+const calendarError = ref('');
 const loadingSchools = ref(false);
 const eventDetailsOpen = ref(false);
 const selectedEvent = ref<CalendarEventExt | null>(null);
@@ -255,6 +257,7 @@ async function loadLessons(range?: DateRange | null) {
     const request = ++lessonsLoadRequest;
     const loadedLessons: CalendarEventExt[] = [];
     loading.value = true;
+    calendarError.value = '';
 
     const from = {
         date: yyyyMMdd.fromScheduleX(range.start),
@@ -272,27 +275,36 @@ async function loadLessons(range?: DateRange | null) {
         to.date = yyyyMMdd.fromDate(nextDate);
     }
 
-    for (const schoolId of selectedSchools.value) {
-        const _lessons = await LessonGroupService.instance.getCalendarLessons(schoolId, from, to);
-        //@ts-ignore
-        const studentIds: string[] = Array.from(new Set(_lessons.map(l => l.title).filter(Boolean)));
-        const students = await StudentService.instance.getStudentsOfSchoolWithIds(schoolId, studentIds);
-        _lessons.forEach(l => {
-            const st = students.find(s => s.id == l.title);
-            if (st) {
-                l.title = st.name + " " + st.surname;
-                l.data = { ...l.data, archived: !!st.removed };
-            }
-            l.description = schools.value.find(s => s.id === schoolId)?.name;
-            l._customContent = {
-                ...l._customContent,
-                ...calendarEventContent(l.title ?? '', l.description ?? '', l.data?.statusColor as StatusColorKey | undefined, !!st?.removed)
-            };
-        });
-        // Do not show historical lessons whose student was deleted.
-        // Their records remain stored for historical consistency, but they
-        // must not appear as anonymous events in the general calendar.
-        loadedLessons.push(..._lessons.filter(l => students.some(s => s.id == l.data?.studentId || s.id == l.title)));
+    try {
+        for (const schoolId of selectedSchools.value) {
+            const _lessons = await LessonGroupService.instance.getCalendarLessons(schoolId, from, to);
+            //@ts-ignore
+            const studentIds: string[] = Array.from(new Set(_lessons.map(l => l.title).filter(Boolean)));
+            const students = await StudentService.instance.getStudentsOfSchoolWithIds(schoolId, studentIds);
+            _lessons.forEach(l => {
+                const st = students.find(s => s.id == l.title);
+                if (st) {
+                    l.title = st.name + " " + st.surname;
+                    l.data = { ...l.data, archived: !!st.removed };
+                }
+                l.description = schools.value.find(s => s.id === schoolId)?.name;
+                l._customContent = {
+                    ...l._customContent,
+                    ...calendarEventContent(l.title ?? '', l.description ?? '', l.data?.statusColor as StatusColorKey | undefined, !!st?.removed)
+                };
+            });
+            // Do not show historical lessons whose student was deleted.
+            // Their records remain stored for historical consistency, but they
+            // must not appear as anonymous events in the general calendar.
+            loadedLessons.push(..._lessons.filter(l => students.some(s => s.id == l.data?.studentId || s.id == l.title)));
+        }
+    } catch (error) {
+        if (request === lessonsLoadRequest) {
+            loading.value = false;
+            calendarError.value = 'Impossibile caricare le lezioni. Riprova a cambiare periodo.';
+            console.error('Impossibile caricare le lezioni del calendario', error);
+        }
+        return;
     }
 
     // A range/filter change can start another load while this one is waiting

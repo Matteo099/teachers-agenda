@@ -71,7 +71,7 @@ async function seedFirestore() {
     const colRef = collection(firestore, subcollectionPath);
     await Promise.all(docs.map((docData: any) => {
       // console.log(docData);
-      setDoc(doc(colRef, docData.id), docData)
+      return setDoc(doc(colRef, docData.id), docData)
     }));
   }
   console.log("Firestore seeded!");

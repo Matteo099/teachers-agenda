@@ -28,7 +28,7 @@
 import { LESSON_FILTERS, type LessonFilterObj } from '@/models/model';
 import { computed, onMounted, ref, type Ref } from 'vue';
 
-const model = defineModel<LessonFilterObj[]>({ default: [] });
+const model = defineModel<LessonFilterObj[]>({ default: () => [] });
 const emit = defineEmits(['close']);
 const selectedFilters: Ref<LessonFilterObj[]> = ref([]);
 const allLesson = computed(() => selectedFilters.value.length === LESSON_FILTERS.length);

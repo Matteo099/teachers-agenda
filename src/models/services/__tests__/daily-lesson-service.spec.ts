@@ -647,7 +647,11 @@ describe("DailyLessonService.moveLessons - Original Lesson", () => {
         const dailyLesson = (await dailyLessonRepository.get(dailyLessonId))!;
         const lessonToMove = dailyLesson.lessons[0]!;
 
-        // monday 3th jenuary 2025
+        // Use the canonical date-based ID so the service finds the existing full day.
+        const existingFullDay = (await dailyLessonRepository.get("LUMiJz3vcjJ9fSpYUSTc"))!;
+        const fullDayId = DailyLessonRepository.generateId({ date: "20250103", schoolId });
+        await dailyLessonRepository.save({ ...existingFullDay, id: fullDayId }, fullDayId);
+
         const newDate = yyyyMMdd.fromIyyyyMMdd("20250103").toDate();
 
         // Delete lesson
